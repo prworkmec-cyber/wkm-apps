@@ -42,6 +42,10 @@
   .hd .eb{display:flex;gap:8px;margin-top:8px}.hd .eb button{flex:1;padding:9px;font-size:15px;border:2px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:8px}
   .hd .ctr{color:#555;font-size:13px;margin-top:6px}
   #hist.hide{display:none}
+  #miss{background:#fff3cd;border:2px solid #e0a800;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}
+  #miss.hide{display:none}
+  #miss b{color:#8a5a00}
+  #miss button{display:block;width:100%;margin-top:8px;padding:10px;font-size:15px;border:0;border-radius:8px;background:#e0a800;color:#000;font-weight:bold}
   #msg{margin-top:14px;font-size:15px;text-align:center;white-space:pre-line}
 
   @media (min-width:900px){
@@ -57,6 +61,7 @@
 <body>
 <div class="wrap">
   <div class="top"><h1>Qatalum – Daily Production</h1><button type="button" id="histBtn">📜 History</button></div>
+  <div id="miss" class="hide"></div>
   <div id="shiftBox"><div class="shift"><button id="Day" class="on">Day shift</button><button id="Night">Night shift</button></div></div>
   <label>Date</label>
   <input type="date" id="date">
@@ -99,6 +104,7 @@
     else if (h >= 20) shift = 'Night'; else shift = 'Day';
     $('Day').classList.toggle('on', shift === 'Day'); $('Night').classList.toggle('on', shift === 'Night');
   })();
+  const CAGE_TARGET = 120, CAGE_HIGH = 140, CAGE_LOW = 100;
   const niceDate = d => { const m = String(d).match(/(\d{4})-(\d{2})-(\d{2})/); return m ? (+m[3]) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2] - 1] : d; };
   function saveLabel() { $('save').textContent = 'Save ' + shift.toUpperCase() + ' shift – ' + niceDate($('date').value); }
 
@@ -202,12 +208,18 @@
       vals[f[0]] = v; lines.push(f[1] + ': ' + (s !== '' && s != null ? fmt(s) + ' → ' : '') + fmt(v));
     });
     if (!Object.keys(vals).length) { $('msg').textContent = 'No changes to save.'; return; }
+    if (vals.cages !== undefined) {           // target is about 120 cages a shift
+      const c = Number(vals.cages);
+      if (c > CAGE_HIGH && !confirm('⚠ ' + fmt(c) + ' cages is HIGH for one shift (target ' + CAGE_TARGET + ').\n\nAre you sure this number is right?')) return;
+      if (c < CAGE_LOW && !confirm('⚠ ' + fmt(c) + ' cages is LOW for one shift (target ' + CAGE_TARGET + ').\n\nAre you sure this number is right?')) return;
+    }
     if (!confirm('Save ' + shift.toUpperCase() + ' shift – ' + niceDate($('date').value) + '?\n\n' + lines.join('\n'))) return;
     $('save').disabled = true;
     $('msg').textContent = 'Saving…';
     call({ api: 'add', date: $('date').value, shift: shift, vals: JSON.stringify(vals) }, r => {
       $('msg').textContent = '✓ ' + r.message;
       live = r.live;
+      checkMissing();
       fillSaved();
       calc();
       $('save').disabled = false;
@@ -239,7 +251,41 @@
     $('msg').textContent = '✎ Editing ' + shift.toUpperCase() + ' shift – ' + niceDate(b.dataset.d) + ': change the numbers and tap Save.';
     window.scrollTo(0, 0);
   };
+  /* ---- Missed shifts: a finished shift with cages, spider normal and spider inverted all empty ---- */
+  function openShift(d, s) {
+    $('date').value = d; shift = s;
+    $('Day').classList.toggle('on', s === 'Day'); $('Night').classList.toggle('on', s === 'Night');
+    saveLabel(); load(true);
+    $('msg').textContent = '✎ ' + s.toUpperCase() + ' shift – ' + niceDate(d) + ': enter the numbers and tap Save.';
+    window.scrollTo(0, 0);
+  }
+  function checkMissing() {
+    call({ api: 'history', days: 4 }, j => {
+      const now = new Date(), miss = [];
+      const blank = o => ['cages', 'spn', 'spi'].every(k => o[k] === '' || o[k] === null || o[k] === undefined);
+      (j.rows || []).forEach(r => {
+        const [y, m, d] = r.date.split('-').map(Number);
+        const dayEnd = new Date(y, m - 1, d, 20), nightEnd = new Date(y, m - 1, d + 1, 8);
+        if (now > nightEnd && blank(r.night)) miss.push([r.date, 'Night']);
+        if (now > dayEnd && blank(r.day)) miss.push([r.date, 'Day']);
+      });
+      // last 30 minutes of the running shift and nothing entered yet
+      const h = now.getHours(), mi = now.getMinutes(), today = j.rows && j.rows[0];
+      let soon = '';
+      if (today && h === 19 && mi >= 30 && blank(today.day)) soon = 'Day';
+      if (h === 7 && mi >= 30) { const y = j.rows && j.rows[1]; if (y && blank(y.night)) soon = 'Night'; }
+      const box = $('miss');
+      if (!miss.length && !soon) { box.classList.add('hide'); return; }
+      box.innerHTML = (miss.length ? '<b>⚠ Production not entered:</b>' + miss.map(x =>
+        '<button type="button" data-d="' + x[0] + '" data-s="' + x[1] + '">Add ' + x[1].toUpperCase() + ' shift – ' + niceDate(x[0]) + '</button>').join('') : '') +
+        (soon ? '<div style="margin-top:' + (miss.length ? 8 : 0) + 'px"><b>⏰ ' + soon + ' shift ends soon</b> – please enter this shift\'s production before you leave.</div>' : '');
+      box.classList.remove('hide');
+    }, () => {});
+  }
+  $('miss').onclick = ev => { const b = ev.target.closest('button[data-d]'); if (b) openShift(b.dataset.d, b.dataset.s); };
   load();
+  checkMissing();
+  setInterval(checkMissing, 10 * 60 * 1000);   // re-check every 10 minutes while the app is open
 </script>
 </body>
 </html>
