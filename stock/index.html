@@ -108,7 +108,8 @@ button.del{background:#fff;color:var(--bad);border:2px solid var(--bad)}
 </div></div>
 <div id="vLed" class="hide">
  <div class="card"><div class="invtop"><select id="lsel" onchange="loadLedger()"><option value="">Choose an item…</option></select><button type="button" onclick="loadLedger()">↻</button></div>
-  <div id="lst" class="nm" style="margin-top:8px">Choose an item to see its statement.</div></div>
+  <div id="lst" class="nm" style="margin-top:8px">Choose an item to see its statement.</div>
+  <button type="button" class="ghost" onclick="openRcpt(false)">🧾 Receipt check (vs import file)</button></div>
  <div id="lout"></div>
 </div>
 <nav class="btabs"><button type="button" id="tChk" class="hide" onclick="setView('chk')">📷<br>Daily check</button><button type="button" id="tInv" class="on" onclick="setView('inv')">📦<br>Inventory</button><button type="button" id="tLed" onclick="setView('led')">📒<br>Statement</button></nav>
@@ -346,9 +347,9 @@ function drawLedgerRows(){var L=LEDGER;if(!L)return;var qi=document.getElementBy
  var h='';L.rows.slice().reverse().forEach(function(r){if(q&&r.slice(0,12).join(' ').toLowerCase().indexOf(q)<0)return;var mv=[];
   if(lnum(r[1]))mv.push('<span class="plus">+'+esc(r[1])+' '+esc(L.kgU)+'</span>');if(lnum(r[2]))mv.push('<span class="minus">−'+esc(r[2])+' '+esc(L.kgU)+'</span>');
   if(lnum(r[4]))mv.push('<span class="plus">+'+esc(r[4])+' '+esc(L.nosU)+'</span>');if(lnum(r[5]))mv.push('<span class="minus">−'+esc(r[5])+' '+esc(L.nosU)+'</span>');
-  var info=[];if(r[7])info.push('Doc '+esc(r[7]));if(r[8])info.push('Order '+esc(r[8]));if(r[9])info.push(esc(r[9]));if(r[10])info.push(esc(r[10]));
+  var info=[],rc=(L.rc||{})[r[12]];if(r[7])info.push('Doc '+esc(r[7]));if(r[8])info.push('Order '+esc(r[8]));if(r[9])info.push(esc(r[9]));if(r[10])info.push(esc(r[10]));
   h+='<div class="le"><div class="lt"><span><b>'+esc(r[0])+'</b>'+(r[11]?' · '+(String(r[11]).charAt(0)==='N'?'Night':'Day'):'')+(ADMIN?'<button type="button" class="lx" onclick="editLine('+r[12]+')">✎</button>':'')+'</span><span class="lb">bal '+esc(r[3]||'')+' '+esc(L.kgU)+(r[6]!==''?' / '+esc(r[6])+' '+esc(L.nosU):'')+'</span></div>'
-   +'<div class="lm">'+(mv.join(' &nbsp; ')||'<span class="nm">no movement</span>')+'</div>'+(info.length?'<div class="nm">'+info.join(' · ')+'</div>':'')+'</div>';});
+   +'<div class="lm">'+(mv.join(' &nbsp; ')||'<span class="nm">no movement</span>')+'</div>'+(info.length?'<div class="nm">'+info.join(' · ')+'</div>':'')+(rc?rcBadge(rc):'')+'</div>';});
  document.getElementById('lout').innerHTML=h||'<div class="card">'+(q?'Nothing matches.':'No entries yet.')+'</div>';}
 function addEntry(){var L=LEDGER;if(!L||!ADMIN)return;var t=new Date(),td=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);
  var ords=[].map.call(document.getElementById('ord').options,function(o){return o.value?'<option value="'+esc(o.value)+'">'+esc(o.text)+'</option>':'';}).join('');
@@ -431,11 +432,29 @@ function postEntry(){var L=LEDGER,st=document.getElementById('est'),b=document.g
  fetch(WKM_API,{method:'POST',body:JSON.stringify({action:'adminpost',admin:ADMIN,entry:e}),redirect:'follow'}).then(function(r){return r.json();})
   .then(function(j){b.disabled=false;if(!j||j.error){st.innerHTML='<div class="msg err">'+esc((j&&j.error)||'Not posted')+'</div>';return;}
    if(!j.ok){st.innerHTML='<div class="msg err">'+esc((j.errors||[]).join(', ')||'Not posted')+'</div>';return;}
-   closeSheet();loadLedger();INV=null;})
+   closeSheet();loadLedger();INV=null;if(j.rcpt&&j.rcptS!=='OK')setTimeout(function(){alert('🧾 Receipt check\n\n'+j.rcpt+'\n\nThe ledger keeps your physical number.');},300);})
   .catch(function(x){b.disabled=false;st.innerHTML='<div class="msg err">'+esc(x.message||x)+'</div>';});}
 
 function pinOk(ok){document.getElementById('pinCard').classList.toggle('hide',!!ok);document.getElementById('pinPill').classList.toggle('hide',!ok);
  if(!ok){var p=document.getElementById('pin');p.value='';ORDLOADED='';INV=null;INVPIN='';ADMIN='';adminUi();p.focus();}}
+/* ===== 🧾 Receipt check: every stock IN with a doc no. vs the import file (ledger = physical count, never changed) ===== */
+function rcBadge(rc){var c=rc.s==='CHECK'?'bad':(rc.s==='SMALL'?'acc':(rc.s==='OK'?'ok':'mut'));
+ var t=rc.s==='OK'?'✔ matches invoice '+rc.inv:(rc.s==='CHECK'||rc.s==='SMALL')?((rc.s==='CHECK'?'⚠ CHECK':'≈ small diff')+' vs invoice '+rc.inv+': '+rc.reg+' '+rc.unit+' ('+(rc.diff>0?'+':'')+rc.diff+', '+(rc.pct>0?'+':'')+rc.pct+'%)'):(rc.s==='NOT IN IMPORT FILE'?'ℹ doc not in import file':'ℹ invoice '+rc.inv+' has no qty for this item');
+ return '<div class="sm" style="margin-top:3px;color:var(--'+c+')">🧾 '+esc(t)+'</div>';}
+var RCALL=false;
+function openRcpt(refresh){openSheet('<h3>🧾 Receipt check</h3><div class="nm">Stock IN with a document no. compared with the Import Goods register. The ledger keeps the physical count – nothing is changed.</div><div id="rcst" class="msg wait">Loading…</div><div id="rcout"></div>');
+ var b={action:'receipts'};if(refresh){b.refresh=true;b.admin=ADMIN;}
+ api(b).then(function(j){var st=document.getElementById('rcst');if(!st)return;if(!j||j.error){st.className='msg err';st.textContent=(j&&j.error)||'Could not load';return;}
+   window.RCROWS=j.rows||[];st.className='nm';st.innerHTML=esc(j.updated||'')+(ADMIN?' · <a href="#" onclick="openRcpt(true);return false">refresh now</a>':'');drawRcpt();})
+  .catch(function(e){var st=document.getElementById('rcst');if(st){st.className='msg err';st.textContent=e.message||e;}});}
+function drawRcpt(){var R=window.RCROWS||[],n={},h='';R.forEach(function(r){n[r[0]]=(n[r[0]]||0)+1;});
+ h+='<div class="nm" style="margin:6px 0">⚠ Check '+(n['CHECK']||0)+' · Not in ledger '+(n['NOT IN LEDGER']||0)+' · ≈ Small '+(n['SMALL DIFF']||0)+' · ✔ Match '+(n['OK']||0)+' · ℹ Other '+((n['NOT IN IMPORT FILE']||0)+(n['NO QTY IN IMPORT FILE']||0))+'</div>'
+  +'<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" '+(RCALL?'checked':'')+' onchange="RCALL=this.checked;drawRcpt()" style="width:auto"> show matching lines too</label>';
+ R.forEach(function(r){if(!RCALL&&r[0]==='OK')return;var c=(r[0]==='CHECK'||r[0]==='NOT IN LEDGER')?'bad':(r[0]==='SMALL DIFF'?'acc':(r[0]==='OK'?'ok':'mut'));
+  h+='<div class="le"><div class="lt"><span><b style="color:var(--'+c+')">'+esc(r[0])+'</b> · <b>'+esc(r[1])+'</b></span><span class="lb">'+esc(r[2]||r[12]||'')+'</span></div>'
+   +(r[4]!==''&&r[3]!==''?'<div class="lm">ledger '+esc(r[3])+' · invoice '+esc(r[4])+' '+esc(r[5])+(r[6]!==''?' · <span style="color:var(--'+c+')">'+esc((Number(String(r[6]).replace(/,/g,''))>0?'+':'')+r[6])+' ('+esc(r[7])+')</span>':'')+'</div>':(r[4]!==''?'<div class="lm">invoice '+esc(r[4])+' '+esc(r[5])+'</div>':''))
+   +'<div class="nm">'+[r[8]?'Doc '+esc(r[8]):'',r[9]?'Invoice '+esc(r[9]):'',esc(r[11]||''),esc(r[13]||'')].filter(Boolean).join(' · ')+(r[14]?' · <a href="'+esc(r[14])+'" target="_blank" rel="noopener">scan</a>':'')+'</div></div>';});
+ document.getElementById('rcout').innerHTML=h||'<div class="card">Nothing to show.</div>';}
 function fmtd(n){n=Math.round(n*100)/100;return (n>0?'+':'')+n;}
 /* ===== Daily check: results table =====
    Every line on the photo has a tick box. Lines still to post are ticked, lines already in the ledger are locked.
@@ -495,6 +514,7 @@ function show(all){syncInputs();window.LASTROWS=all;all.forEach(function(r,i){if
     +'<br><span class="tag '+(r.posted?'posted">posted ✓':'new">'+(r.chk?'will be posted':'skipped'))+'</span>'+'</td>'
     +'<td class="n">'+(!hs?'<span class="nm">—</span>':(r.cb==null?'<b>'+esc(r.sheet)+'</b>':(r.mismatch?'<b class="bad">'+esc(r.sheet)+'</b><div class="bad sm">✗ wrong by '+esc(fmtd(Number(r.sheet)-Number(r.cb)))+'</div>':'<b class="good">'+esc(r.sheet)+'</b><div class="good sm">✓ correct</div>')))+'</td></tr>';
    if(r.loose)notes+='<div class="warn">⚠ '+esc(r.loose)+'</div>';
+   if(r.rcpt)notes+='<div class="'+(r.rcptS==='CHECK'?'warn':'nm')+'">🧾 '+esc(r.rcpt)+'</div>';
    if(r.edited)notes+='<div class="nm" style="color:#8a4a00">✎ Corrected by operator – AI read: '+esc(r.orig)+'</div>';
    if(r.paper)notes+='<div class="warn">⚠ '+esc(r.paper)+'</div>';
    if(r.block&&r.chk)notes+='<div class="warn"><b>⛔ '+esc(r.block)+'</b></div>';
@@ -537,7 +557,7 @@ function rowApply(k){var r=window.LASTROWS[k],st=document.getElementById('xst');
  api({action:'recheck',row:n,order:document.getElementById('ord').value}).then(function(j){b.disabled=false;
    if(!j||j.error||!j.row){st.innerHTML='<div class="msg err">'+esc((j&&j.error)||'Could not check the line')+'</div>';return;}
    var x=j.row;if(!r.edited){r.orig=was;r.edited=true;}
-   ['item','name','unit','date','shift','add','minus','sheet','posted','base','loose','error','last','balance','change'].forEach(function(f){r[f]=x[f];});
+   ['item','name','unit','date','shift','add','minus','sheet','posted','base','loose','error','last','balance','change','rcpt','rcptS'].forEach(function(f){r[f]=x[f];});
    r.item=it;r.date=d;r.shift=s;r.error=x.error||'';r._manual=false;
    r.fix=r.orig+' → '+lineTxt(r);closeSheet();
    var sl=selDates();if(sl.length&&sl.indexOf(r.date)<0)setDates(sl.concat([r.date]));else show(window.LASTROWS);})
