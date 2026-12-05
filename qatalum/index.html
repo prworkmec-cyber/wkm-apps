@@ -46,6 +46,13 @@
   #miss.hide{display:none}
   #miss b{color:#8a5a00}
   #miss button{display:block;width:100%;margin-top:8px;padding:10px;font-size:15px;border:0;border-radius:8px;background:#e0a800;color:#000;font-weight:bold}
+  .ballbox{margin-top:10px;background:#fff;border:1px solid #d0d7e2;border-radius:10px;padding:10px}
+  .ballbox .bt{font-weight:bold;font-size:15px;margin-bottom:6px}
+  .ballbox .bb{display:flex;gap:10px}
+  .ballbox .bb button{flex:1;font-size:17px;padding:12px 6px;border:2px solid #7b1fa2;background:#fff;color:#7b1fa2;border-radius:8px}
+  .ballbox .bb button.on{background:#7b1fa2;color:#fff}
+  .ballbox .bn{font-size:13px;color:#555;margin-top:6px;line-height:1.4}
+  .ballbox.need{border:2px solid #c5221f;background:#fdecea}
   #msg{margin-top:14px;font-size:15px;text-align:center;white-space:pre-line}
 
   @media (min-width:900px){
@@ -116,6 +123,24 @@
   });
   $('fields').innerHTML = h;
   F.forEach(f => $('f_' + f[0]).oninput = calc);
+  /* Spider rings used in this shift's cages: small balls or big balls (decides which stock is deducted) */
+  const BALL_NAME = { Small: 'Small balls', Big: 'Big balls' };
+  let ball = '';
+  $('f_cages').closest('.fld').insertAdjacentHTML('beforeend',
+    '<div class="ballbox" id="ballBox"><div class="bt">Normal spider rings used in these cages</div>' +
+    '<div class="bb"><button type="button" id="bSmall">⚪ Small balls</button><button type="button" id="bBig">⚫ Big balls</button></div>' +
+    '<div class="bn" id="ballNote"></div></div>');
+  function showBall() {
+    $('bSmall').classList.toggle('on', ball === 'Small'); $('bBig').classList.toggle('on', ball === 'Big');
+    const saved = live && live.entry.ball || '';
+    let n = ball ? 'This shift\'s cages are deducted from <b>' + BALL_NAME[ball] + '</b> spider ring stock.' : 'Tick which rings were used.';
+    if (saved && ball !== saved) n += '<br><span style="color:#b06000;font-weight:bold">Saved: ' + BALL_NAME[saved] + ' → will be changed to ' + BALL_NAME[ball] + '</span>';
+    else if (!saved && ball && live && live.lastBall === ball) n += '<br><span style="color:#555">Same as the last shift – change it if different.</span>';
+    $('ballNote').innerHTML = n;
+    $('ballBox').classList.remove('need');
+  }
+  $('bSmall').onclick = () => { ball = 'Small'; showBall(); };
+  $('bBig').onclick = () => { ball = 'Big'; showBall(); };
 
   let tab = 'qty';   // 'qty' = Production tab, 'ctr' = Counters tab
   function setTab(t) {
@@ -173,7 +198,7 @@
       '<div><span>Complete</span><span>' + (live.totals.order ? (after.cages / live.totals.order * 100).toFixed(1) : 0) + '%</span></div>';
   }
 
-  function fillSaved() { F.forEach(f => { const s = live.entry[f[0]]; $('f_' + f[0]).value = (s === '' || s == null || (f[3] === 'ctr' && Number(s) === 0)) ? '' : s; }); saveLabel(); }
+  function fillSaved() { F.forEach(f => { const s = live.entry[f[0]]; $('f_' + f[0]).value = (s === '' || s == null || (f[3] === 'ctr' && Number(s) === 0)) ? '' : s; }); ball = live.entry.ball || live.lastBall || ''; showBall(); saveLabel(); }
   let req = 0;
   function load(keepMsg) {
     if (!keepMsg) $('msg').textContent = 'Loading…';
@@ -207,6 +232,10 @@
       if (s !== '' && s != null && Number(s) === Number(v)) return;   // unchanged
       vals[f[0]] = v; lines.push(f[1] + ': ' + (s !== '' && s != null ? fmt(s) + ' → ' : '') + fmt(v));
     });
+    const cagesNow = num($('f_cages').value);
+    if (cagesNow && !ball) { $('ballBox').classList.add('need'); $('msg').textContent = '⚠ Tick Small balls or Big balls – which spider rings were used in these cages?'; setTab('qty'); return; }
+    const savedBall = (live && live.entry.ball) || '';
+    if (ball && ball !== savedBall && (cagesNow || Object.keys(vals).length)) { vals.ball = ball; lines.push('Spider rings used: ' + (savedBall ? BALL_NAME[savedBall] + ' → ' : '') + BALL_NAME[ball]); }
     if (!Object.keys(vals).length) { $('msg').textContent = 'No changes to save.'; return; }
     if (vals.cages !== undefined) {           // target is about 120 cages a shift
       const c = Number(vals.cages);
@@ -226,6 +255,7 @@
     }, e => { $('msg').textContent = '⚠ ' + e.message; $('save').disabled = false; });
   };
   /* ---- History: what was saved per date; Edit opens that date/shift in the form (Save replaces the numbers) ---- */
+  const bl = x => x === 'Big' ? 'Big' : (x === 'Small' ? 'Small' : '–');
   const dash = x => (x === '' || x === null || x === undefined) ? '–' : fmt(x);
   function openHistory() {
     $('hist').classList.remove('hide'); $('hlist').textContent = 'Loading…';
@@ -233,9 +263,9 @@
       const rows = (j.rows || []).filter(r => [r.day.cages, r.day.spn, r.day.spi, r.night.cages, r.night.spn, r.night.spi, r.ctr.arms, r.ctr.small, r.ctr.wire].some(x => x !== '' && x !== null));
       if (!rows.length) { $('hlist').textContent = 'Nothing saved yet.'; return; }
       $('hlist').innerHTML = rows.map(r => '<div class="hd"><div class="dt">' + niceDate(r.date) + ' ' + r.date.slice(0, 4) + '</div>' +
-        '<table><tr><th></th><th>Cages</th><th>Spider normal</th><th>Spider inverted</th></tr>' +
-        '<tr><td>Day</td><td>' + dash(r.day.cages) + '</td><td>' + dash(r.day.spn) + '</td><td>' + dash(r.day.spi) + '</td></tr>' +
-        '<tr><td>Night</td><td>' + dash(r.night.cages) + '</td><td>' + dash(r.night.spn) + '</td><td>' + dash(r.night.spi) + '</td></tr></table>' +
+        '<table><tr><th></th><th>Cages</th><th>Balls used</th><th>Spider normal</th><th>Spider inverted</th></tr>' +
+        '<tr><td>Day</td><td>' + dash(r.day.cages) + '</td><td>' + bl(r.ball && r.ball.day) + '</td><td>' + dash(r.day.spn) + '</td><td>' + dash(r.day.spi) + '</td></tr>' +
+        '<tr><td>Night</td><td>' + dash(r.night.cages) + '</td><td>' + bl(r.ball && r.ball.night) + '</td><td>' + dash(r.night.spn) + '</td><td>' + dash(r.night.spi) + '</td></tr></table>' +
         '<div class="ctr">Counters: arms ' + dash(r.ctr.arms) + (r.made.arms ? ' (made ' + fmt(r.made.arms) + ')' : '') +
         ' · small rings ' + dash(r.ctr.small) + ' · long wire ' + dash(r.ctr.wire) + (r.made.wire ? ' (made ' + fmt(r.made.wire) + ')' : '') + '</div>' +
         '<div class="eb"><button type="button" data-d="' + r.date + '" data-s="Day">✎ Edit Day</button><button type="button" data-d="' + r.date + '" data-s="Night">✎ Edit Night</button></div></div>').join('');
