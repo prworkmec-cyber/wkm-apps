@@ -94,7 +94,7 @@ button.del{background:#fff;color:var(--bad);border:2px solid var(--bad)}
 }
 </style></head><body><div class="wrap">
 <div class="hdr"><h1>WKM Stock Check</h1><span style="display:flex;gap:6px"><button type="button" id="pinPill" class="admpill hide" onclick="pinOk(false)" title="Change PIN">🔑</button><button type="button" class="adm admpill" onclick="adminAsk()">🔒</button></span></div><div class="sub">Live stock, pictures and statements.</div>
-<div class="card" id="pinCard"><label>PIN</label><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="Enter PIN"></div>
+<div class="card hide" id="pinCard"><label>PIN</label><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="Enter PIN" value="open"></div>
 <div id="vCheck" class="hide"><div class="card"><label>Project / order</label><select id="ord"><option value="">Enter the PIN to load orders…</option></select></div>
 <div class="card"><label>Entry dates <span class="nm">(tap one or more days)</span></label><input id="dt" type="hidden"><div id="cal" class="cal"></div><div id="dsel" class="nm" style="margin-top:8px"></div></div>
 <div class="card"><label class="pick">📷 Take / upload photo<input id="file" type="file" accept="image/*"></label><div id="fn" class="fn"></div>
@@ -359,12 +359,12 @@ function addEntry(){var L=LEDGER;if(!L||!ADMIN)return;var t=new Date(),td=t.getF
   +'<label>Quantity</label><div class="two"><input id="eq" type="number" inputmode="decimal" min="0" step="any"><select id="eu" style="max-width:120px"><option value="KG">'+esc(L.kgU||'KG')+'</option><option value="NO">'+esc(L.nosU||'NO')+'</option></select></div>'
   +'<label>Date</label><input id="ed" type="date" value="'+td+'" max="'+td+'">'
   +'<label>Shift</label><div class="seg" id="esh"><button type="button" class="on" data-v="D" onclick="seg(this)">Day</button><button type="button" data-v="N" onclick="seg(this)">Night</button></div>'
-  +'<label>Doc No.</label><input id="edoc" type="text">'
+  +'<label>Doc No.</label><input id="edoc" type="text" oninput="this.dataset.auto=\'\'"><div id="edocs" class="nm"></div>'
   +'<label>Order</label><select id="eord"><option value="">(none)</option>'+ords+'</select>'
   +'<label>Supplier / customer</label><input id="epty" type="text">'
   +'<label>Note</label><input id="enote" type="text">'
   +'<label>Your name</label><input id="eby" type="text" value="'+esc(nm)+'">'
-  +'<button type="button" id="epost" onclick="postEntry()">Post to statement</button><button type="button" class="ghost" onclick="closeSheet()">Cancel</button><div id="est"></div>');}
+  +'<button type="button" id="epost" onclick="postEntry()">Post to statement</button><button type="button" class="ghost" onclick="closeSheet()">Cancel</button><div id="est"></div>');eSugBind();}
 function editLine(row){var L=LEDGER;if(!L||!ADMIN)return;var r=L.rows.filter(function(x){return x[12]===row;})[0];if(!r)return;
  var fx=String(r[14]||'0000'),nm='';try{nm=localStorage.getItem('wkmname')||'';}catch(e){}
  var numf=function(id,lab,val,isF){return '<div><label>'+lab+'</label><input id="'+id+'" type="text" inputmode="decimal" value="'+esc(String(val||'').replace(/,/g,''))+'"'+(isF==='1'?' class="fx" readonly title="Calculated by a formula in the sheet"':'')+'></div>';};
@@ -435,7 +435,7 @@ function postEntry(){var L=LEDGER,st=document.getElementById('est'),b=document.g
    closeSheet();loadLedger();INV=null;if(j.rcpt&&j.rcptS!=='OK')setTimeout(function(){alert('🧾 Receipt check\n\n'+j.rcpt+'\n\nThe ledger keeps your physical number.');},300);})
   .catch(function(x){b.disabled=false;st.innerHTML='<div class="msg err">'+esc(x.message||x)+'</div>';});}
 
-function pinOk(ok){document.getElementById('pinCard').classList.toggle('hide',!!ok);document.getElementById('pinPill').classList.toggle('hide',!ok);
+function pinOk(ok){document.getElementById('pinCard').classList.toggle('hide',!!ok);document.getElementById('pinPill').classList.add('hide');
  if(!ok){var p=document.getElementById('pin');p.value='';ORDLOADED='';INV=null;INVPIN='';ADMIN='';adminUi();p.focus();}}
 /* ===== 🧾 Receipt check: every stock IN with a doc no. vs the import file (ledger = physical count, never changed) ===== */
 function rcBadge(rc){var c=rc.s==='CHECK'?'bad':(rc.s==='SMALL'?'acc':(rc.s==='OK'?'ok':'mut'));
@@ -455,6 +455,21 @@ function drawRcpt(){var R=window.RCROWS||[],n={},h='';R.forEach(function(r){n[r[
    +(r[4]!==''&&r[3]!==''?'<div class="lm">ledger '+esc(r[3])+' · invoice '+esc(r[4])+' '+esc(r[5])+(r[6]!==''?' · <span style="color:var(--'+c+')">'+esc((Number(String(r[6]).replace(/,/g,''))>0?'+':'')+r[6])+' ('+esc(r[7])+')</span>':'')+'</div>':(r[4]!==''?'<div class="lm">invoice '+esc(r[4])+' '+esc(r[5])+'</div>':''))
    +'<div class="nm">'+[r[8]?'Doc '+esc(r[8]):'',r[9]?'Invoice '+esc(r[9]):'',esc(r[11]||''),esc(r[13]||'')].filter(Boolean).join(' · ')+(r[14]?' · <a href="'+esc(r[14])+'" target="_blank" rel="noopener">scan</a>':'')+'</div></div>';});
  document.getElementById('rcout').innerHTML=h||'<div class="card">Nothing to show.</div>';}
+/* 🧾 Add entry (IN): look up the import file and pre-fill the invoice no. – the box stays editable */
+var ESUGT=null;
+function eSugBind(){['eq','eu','ed'].forEach(function(id){var e=document.getElementById(id);if(e){e.addEventListener('input',eSugSoon);e.addEventListener('change',eSugSoon);}});
+ var d=document.getElementById('edir');if(d)d.addEventListener('click',function(){setTimeout(eSugSoon,50);});}
+function eSugSoon(){clearTimeout(ESUGT);ESUGT=setTimeout(eSug,600);}
+function eSug(){var L=LEDGER,d=document.getElementById('edoc'),hint=document.getElementById('edocs');if(!L||!d||!hint)return;
+ var q=Number(document.getElementById('eq').value)||0,dir=segv('edir');
+ if(dir!=='in'||!(q>0)){if(d.dataset.auto){d.value='';d.dataset.auto='';}hint.textContent='';return;}
+ if(d.value.trim()&&!d.dataset.auto)return;
+ hint.style.color='';hint.textContent='Looking for the invoice…';
+ api({action:'rcptsuggest',item:String(L.code).replace(/\D/g,''),unit:document.getElementById('eu').value,qty:q,date:document.getElementById('ed').value}).then(function(j){
+   if(document.getElementById('edoc')!==d||(d.value.trim()&&!d.dataset.auto))return;
+   if(j&&j.doc){d.value=j.doc;d.dataset.auto='1';hint.textContent='🧾 '+j.text;hint.style.color=j.exact?'var(--ok)':'var(--acc)';}
+   else{if(d.dataset.auto){d.value='';d.dataset.auto='';}hint.textContent='No matching invoice in the import file – type the doc no. if there is one';}
+ }).catch(function(){hint.textContent='';});}
 function fmtd(n){n=Math.round(n*100)/100;return (n>0?'+':'')+n;}
 /* ===== Daily check: results table =====
    Every line on the photo has a tick box. Lines still to post are ticked, lines already in the ledger are locked.
@@ -514,6 +529,7 @@ function show(all){syncInputs();window.LASTROWS=all;all.forEach(function(r,i){if
     +'<br><span class="tag '+(r.posted?'posted">posted ✓':'new">'+(r.chk?'will be posted':'skipped'))+'</span>'+'</td>'
     +'<td class="n">'+(!hs?'<span class="nm">—</span>':(r.cb==null?'<b>'+esc(r.sheet)+'</b>':(r.mismatch?'<b class="bad">'+esc(r.sheet)+'</b><div class="bad sm">✗ wrong by '+esc(fmtd(Number(r.sheet)-Number(r.cb)))+'</div>':'<b class="good">'+esc(r.sheet)+'</b><div class="good sm">✓ correct</div>')))+'</td></tr>';
    if(r.loose)notes+='<div class="warn">⚠ '+esc(r.loose)+'</div>';
+   if(r.docSug)notes+='<div class="nm" style="color:#1a73e8">🧾 '+esc(r.docSug)+'</div>';
    if(r.rcpt)notes+='<div class="'+(r.rcptS==='CHECK'?'warn':'nm')+'">🧾 '+esc(r.rcpt)+'</div>';
    if(r.edited)notes+='<div class="nm" style="color:#8a4a00">✎ Corrected by operator – AI read: '+esc(r.orig)+'</div>';
    if(r.paper)notes+='<div class="warn">⚠ '+esc(r.paper)+'</div>';
@@ -584,4 +600,5 @@ function post(){syncInputs();show(window.LASTROWS);var np=window.TOPOST||[];if(!
   .withFailureHandler(function(e){b.disabled=false;ps.innerHTML='<div class="msg err">Error: '+esc(e.message||e)+'</div>';}).stockPost(document.getElementById('pin').value.trim(),send,who,ord);}
 
 document.getElementById('pin').addEventListener('input',function(){if(this.value.trim().length>=4&&!document.getElementById('vInv').classList.contains('hide'))loadInv(false);});
+setTimeout(function(){loadOrders();if(!document.getElementById('vInv').classList.contains('hide'))loadInv(false);},0);   // 8 Dec 2026: no staff PIN – load at once
 </script></body></html>
