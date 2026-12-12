@@ -53,6 +53,15 @@
   .ballbox .bb button.on{background:#7b1fa2;color:#fff}
   .ballbox .bn{font-size:13px;color:#555;margin-top:6px;line-height:1.4}
   .ballbox.need{border:2px solid #c5221f;background:#fdecea}
+  #pinBox{position:fixed;inset:0;background:#f4f6f8;z-index:80;display:flex;align-items:center;justify-content:center}
+  #pinBox.hide{display:none}
+  #pinBox .pb{width:100%;max-width:340px;padding:20px;text-align:center}
+  #pinBox h1{margin-bottom:6px}#pinBox p{color:#555;font-size:15px}
+  #pinIn{font-size:28px;text-align:center;letter-spacing:8px;margin:12px 0}
+  #pinGo{width:100%;font-size:20px;padding:14px;background:#1a73e8;color:#fff;border:0;border-radius:8px}
+  #pinMsg{color:#c5221f;margin-top:10px;font-size:15px;min-height:20px}
+  .who{font-size:14px;color:#555;margin:2px 0 8px;display:flex;justify-content:space-between;align-items:center}
+  .who b{font-size:16px;color:#1a73e8}.who button{border:0;background:none;color:#1a73e8;font-size:14px;text-decoration:underline}
   #msg{margin-top:14px;font-size:15px;text-align:center;white-space:pre-line}
 
   @media (min-width:900px){
@@ -66,9 +75,12 @@
 </style>
 </head>
 <body>
+<div id="pinBox" class="hide"><div class="pb"><h1>Qatalum – Daily Production</h1><p>Enter your shift PIN</p>
+  <input type="password" id="pinIn" inputmode="numeric" autocomplete="off" maxlength="8"><button type="button" id="pinGo">Open</button><div id="pinMsg"></div></div></div>
 <div class="wrap">
   <div class="top"><h1>Qatalum – Daily Production</h1><button type="button" id="histBtn">📜 History</button></div>
   <div id="miss" class="hide"></div>
+  <div class="who" id="who"></div>
   <div id="shiftBox"><div class="shift"><button id="Day" class="on">Day shift</button><button id="Night">Night shift</button></div></div>
   <label>Date</label>
   <input type="date" id="date">
@@ -83,10 +95,15 @@
 <script>
   // Data lives in the Google Sheet; this page talks to the Apps Script web app's JSON API.
   const API = 'https://script.google.com/macros/s/AKfycbygNAt3BORXl47Th-s4sZRiKSNW2JOc41o0_X8EKrmaKXAyeasuz9aBH6pxGldeKZtzDg/exec';
+  /* Haroon 12 Dec: each shift supervisor has his own PIN. A Day PIN only sees and saves the DAY shift,
+     a Night PIN only the NIGHT shift; the admin PIN can do both. The PIN is remembered on this phone. */
+  const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+                  set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+  let PIN = store.get('qpin'), ROLE = store.get('qrole');
   function call(params, ok, fail) {
-    fetch(API + '?' + new URLSearchParams(params).toString(), { redirect: 'follow' })
+    fetch(API + '?' + new URLSearchParams(Object.assign({ pin: PIN }, params)).toString(), { redirect: 'follow' })
       .then(r => { if (!r.ok) throw new Error('Server error ' + r.status); return r.json(); })
-      .then(j => { if (j && j.error) throw new Error(j.error); ok(j); })
+      .then(j => { if (j && j.error) { if (/Wrong PIN/.test(j.error)) showPin(j.error); throw new Error(j.error); } ok(j); })
       .catch(e => fail(e));
   }
 
@@ -105,12 +122,16 @@
   const t = new Date();
   $('date').value = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
   $('date').max = $('date').value;
-  (function autoShift() {
-    const h = t.getHours();
-    if (h < 8) { const y = new Date(t.getTime() - 864e5); $('date').value = y.getFullYear() + '-' + pad(y.getMonth() + 1) + '-' + pad(y.getDate()); shift = 'Night'; }
+  function autoShift() {
+    const h = t.getHours(), yday = () => { const y = new Date(t.getTime() - 864e5); $('date').value = y.getFullYear() + '-' + pad(y.getMonth() + 1) + '-' + pad(y.getDate()); };
+    $('date').value = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
+    if (ROLE === 'Night') { shift = 'Night'; if (h < 12) yday(); }          // night shift that started yesterday evening
+    else if (ROLE === 'Day') shift = 'Day';
+    else if (h < 8) { yday(); shift = 'Night'; }
     else if (h >= 20) shift = 'Night'; else shift = 'Day';
     $('Day').classList.toggle('on', shift === 'Day'); $('Night').classList.toggle('on', shift === 'Night');
-  })();
+  }
+  autoShift();
   const CAGE_TARGET = 120, CAGE_HIGH = 140, CAGE_LOW = 100;
   const niceDate = d => { const m = String(d).match(/(\d{4})-(\d{2})-(\d{2})/); return m ? (+m[3]) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2] - 1] : d; };
   function saveLabel() { $('save').textContent = 'Save ' + shift.toUpperCase() + ' shift – ' + niceDate($('date').value); }
@@ -215,6 +236,7 @@
   }
 
   ['Day', 'Night'].forEach(s => $(s).onclick = () => {
+    if (ROLE && ROLE !== 'Admin' && s !== ROLE) { $('msg').textContent = '⚠ Your PIN is for the ' + ROLE.toUpperCase() + ' shift only.'; return; }
     shift = s;
     $('Day').classList.toggle('on', s === 'Day');
     $('Night').classList.toggle('on', s === 'Night');
@@ -260,15 +282,17 @@
   function openHistory() {
     $('hist').classList.remove('hide'); $('hlist').textContent = 'Loading…';
     call({ api: 'history', days: 45 }, j => {
-      const rows = (j.rows || []).filter(r => [r.day.cages, r.day.spn, r.day.spi, r.night.cages, r.night.spn, r.night.spi, r.ctr.arms, r.ctr.small, r.ctr.wire].some(x => x !== '' && x !== null));
+      const own = r => ROLE === 'Day' ? [r.day.cages, r.day.spn, r.day.spi] : ROLE === 'Night' ? [r.night.cages, r.night.spn, r.night.spi] : [r.day.cages, r.day.spn, r.day.spi, r.night.cages, r.night.spn, r.night.spi];
+      const rows = (j.rows || []).filter(r => own(r).concat([r.ctr.arms, r.ctr.small, r.ctr.wire]).some(x => x !== '' && x !== null));
       if (!rows.length) { $('hlist').textContent = 'Nothing saved yet.'; return; }
       $('hlist').innerHTML = rows.map(r => '<div class="hd"><div class="dt">' + niceDate(r.date) + ' ' + r.date.slice(0, 4) + '</div>' +
         '<table><tr><th></th><th>Cages</th><th>Balls used</th><th>Spider normal</th><th>Spider inverted</th></tr>' +
-        '<tr><td>Day</td><td>' + dash(r.day.cages) + '</td><td>' + bl(r.ball && r.ball.day) + '</td><td>' + dash(r.day.spn) + '</td><td>' + dash(r.day.spi) + '</td></tr>' +
-        '<tr><td>Night</td><td>' + dash(r.night.cages) + '</td><td>' + bl(r.ball && r.ball.night) + '</td><td>' + dash(r.night.spn) + '</td><td>' + dash(r.night.spi) + '</td></tr></table>' +
+        (ROLE !== 'Night' ? '<tr><td>Day</td><td>' + dash(r.day.cages) + '</td><td>' + bl(r.ball && r.ball.day) + '</td><td>' + dash(r.day.spn) + '</td><td>' + dash(r.day.spi) + '</td></tr>' : '') +
+        (ROLE !== 'Day' ? '<tr><td>Night</td><td>' + dash(r.night.cages) + '</td><td>' + bl(r.ball && r.ball.night) + '</td><td>' + dash(r.night.spn) + '</td><td>' + dash(r.night.spi) + '</td></tr>' : '') + '</table>' +
         '<div class="ctr">Counters: arms ' + dash(r.ctr.arms) + (r.made.arms ? ' (made ' + fmt(r.made.arms) + ')' : '') +
         ' · small rings ' + dash(r.ctr.small) + ' · long wire ' + dash(r.ctr.wire) + (r.made.wire ? ' (made ' + fmt(r.made.wire) + ')' : '') + '</div>' +
-        '<div class="eb"><button type="button" data-d="' + r.date + '" data-s="Day">✎ Edit Day</button><button type="button" data-d="' + r.date + '" data-s="Night">✎ Edit Night</button></div></div>').join('');
+        '<div class="eb">' + (ROLE !== 'Night' ? '<button type="button" data-d="' + r.date + '" data-s="Day">✎ Edit Day</button>' : '') +
+        (ROLE !== 'Day' ? '<button type="button" data-d="' + r.date + '" data-s="Night">✎ Edit Night</button>' : '') + '</div></div>').join('');
     }, e => { $('hlist').textContent = '⚠ ' + e.message; });
   }
   $('histBtn').onclick = openHistory;
@@ -296,14 +320,14 @@
       (j.rows || []).forEach(r => {
         const [y, m, d] = r.date.split('-').map(Number);
         const dayEnd = new Date(y, m - 1, d, 20), nightEnd = new Date(y, m - 1, d + 1, 8);
-        if (now > nightEnd && blank(r.night)) miss.push([r.date, 'Night']);
-        if (now > dayEnd && blank(r.day)) miss.push([r.date, 'Day']);
+        if (ROLE !== 'Day' && now > nightEnd && blank(r.night)) miss.push([r.date, 'Night']);
+        if (ROLE !== 'Night' && now > dayEnd && blank(r.day)) miss.push([r.date, 'Day']);
       });
       // last 30 minutes of the running shift and nothing entered yet
       const h = now.getHours(), mi = now.getMinutes(), today = j.rows && j.rows[0];
       let soon = '';
-      if (today && h === 19 && mi >= 30 && blank(today.day)) soon = 'Day';
-      if (h === 7 && mi >= 30) { const y = j.rows && j.rows[1]; if (y && blank(y.night)) soon = 'Night'; }
+      if (ROLE !== 'Night' && today && h === 19 && mi >= 30 && blank(today.day)) soon = 'Day';
+      if (ROLE !== 'Day' && h === 7 && mi >= 30) { const y = j.rows && j.rows[1]; if (y && blank(y.night)) soon = 'Night'; }
       const box = $('miss');
       if (!miss.length && !soon) { box.classList.add('hide'); return; }
       box.innerHTML = (miss.length ? '<b>⚠ Production not entered:</b>' + miss.map(x =>
@@ -313,9 +337,31 @@
     }, () => {});
   }
   $('miss').onclick = ev => { const b = ev.target.closest('button[data-d]'); if (b) openShift(b.dataset.d, b.dataset.s); };
-  load();
-  checkMissing();
-  setInterval(checkMissing, 10 * 60 * 1000);   // re-check every 10 minutes while the app is open
+  function showWho() {
+    const lbl = ROLE === 'Admin' ? 'ADMIN – both shifts' : (ROLE === 'Night' ? '🌙 NIGHT shift supervisor' : '☀ DAY shift supervisor');
+    $('who').innerHTML = '<b>' + lbl + '</b><button type="button" id="pinOut">Change PIN</button>';
+    $('pinOut').onclick = () => showPin('');
+    $('shiftBox').style.display = ROLE === 'Admin' ? '' : 'none';     // supervisors cannot switch shift
+  }
+  function showPin(m) {
+    PIN = ''; ROLE = ''; store.set('qpin', ''); store.set('qrole', '');
+    $('pinMsg').textContent = m || ''; $('pinIn').value = ''; $('pinBox').classList.remove('hide'); setTimeout(() => $('pinIn').focus(), 50);
+  }
+  let started = false;
+  function start() {
+    $('pinBox').classList.add('hide'); showWho(); autoShift(); saveLabel(); load();
+    if (!started) { started = true; checkMissing(); setInterval(checkMissing, 10 * 60 * 1000); } else checkMissing();
+  }
+  $('pinGo').onclick = () => {
+    const p = $('pinIn').value.trim(); if (!p) return;
+    $('pinMsg').textContent = 'Checking…';
+    fetch(API + '?' + new URLSearchParams({ api: 'who', pin: p }).toString(), { redirect: 'follow' }).then(r => r.json()).then(j => {
+      if (!j.role) { $('pinMsg').textContent = 'Wrong PIN'; return; }
+      PIN = p; ROLE = j.role; store.set('qpin', PIN); store.set('qrole', ROLE); start();
+    }).catch(e => { $('pinMsg').textContent = '⚠ ' + e.message; });
+  };
+  $('pinIn').onkeydown = e => { if (e.key === 'Enter') $('pinGo').click(); };
+  if (PIN && ROLE) start(); else showPin('');
 </script>
 </body>
 </html>
