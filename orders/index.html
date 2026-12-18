@@ -168,13 +168,22 @@ function showOrder(o) {
   ORDER = o; $('nav').classList.add('hide'); $('back').classList.remove('hide'); $('hTitle').textContent = 'PO ' + o.id;
   $('main').innerHTML = '<div class="card"><span class="st ' + stCls(o.status) + '">' + esc(o.status) + '</span><h2>PO ' + esc(o.id) + '</h2>' +
     kv('Customer / project', o.name || '—') + kv('Destination', o.dest || '—') + kv('Order date', o.date || '—') + kv('Delivery date', o.delivery || '—') +
-    kv('Invoice(s)', o.inv.join(', ') || '—') + kv('Total qty', (o.qty || 0).toLocaleString('en-US') + ' pcs') + kv('Type', o.type || '—') + '</div>' +
+    kv('Invoice(s)', o.inv.join(', ') || '—') + kv('Total qty', (o.qty || 0).toLocaleString('en-US') + ' pcs') + kv('Type', o.type || '—') + '</div>' + docsCard(o) +
     '<div class="card"><h2>Order lines (' + o.lines.length + ')</h2>' + o.lines.map((l, i) => '<div class="line"><b>' + (i + 1) + '.</b> ' + esc(l.desc) +
       '<div class="meta muted" style="margin-top:4px">' + esc(l.qty) + ' pcs · ' + esc(l.type) + (l.status ? ' · ' + esc(l.status) : '') + (l.delivery ? ' · ' + esc(l.delivery) : '') + '</div></div>').join('') + '</div>' +
     '<p class="muted">Full tracking (production, coating, dispatch) is available for orders marked ★. More orders can be connected when they get a tracking sheet.</p>';
 }
 $('back').onclick = () => { ORDER = null; DATA = null; home(); };
 
+const DOC_ICON = { folder: '📁', inspection: '🔍', production: '🏭', bom: '📋' };
+function docsCard(o) {
+  if (!o) return '';
+  const docs = o.docs || [], rem = o.remarks || [];
+  if (!docs.length && !rem.length) return '';
+  return '<div class="card"><h2>Documents</h2>' + docs.map(d => '<a class="btn sec" style="text-align:left;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="' + esc(d.url) + '">' + (DOC_ICON[d.kind] || '📄') + ' ' + esc(d.label) + '</a>').join('') +
+    (rem.length ? '<div style="margin-top:10px">' + rem.map(r => '<div class="line muted">📝 ' + esc(r) + '</div>').join('') + '</div>' : '') +
+    '<p class="muted" style="margin-top:6px">Folders open in WD My Cloud Home. Links come from the Order Status sheet.</p></div>';
+}
 /* ---------------- Order ---------------- */
 function openOrder(id, fresh) {
   ORDER = ORDERS.find(o => o.id === id) || { id: id, po: id, name: '' };
@@ -228,7 +237,7 @@ function vOver(d) {
     const [hh, vv] = d.packing.rows;
     h += '<div class="card"><h2>Packing & dispatch</h2>' + pairRows(hh, vv, [0, 1]) + '</div>';
   }
-  return h;
+  return h + docsCard(ORDER);
 }
 
 /* ---------------- Production ---------------- */
