@@ -160,7 +160,7 @@ function drawList() {
     '<div class="desc">' + esc((o.lines[0] || {}).desc || '') + '</div>' +
     '<div class="meta">' + esc(o.type || '') + ' · ' + (o.qty || 0).toLocaleString('en-US') + ' pcs' + (o.lines.length > 1 ? ' · ' + o.lines.length + ' lines' : '') + (o.date ? ' · ordered ' + esc(o.date) : '') + (o.delivery ? ' · delivery ' + esc(o.delivery) : '') + '</div></button>').join('')
     : '<p class="muted">No orders found.</p>') + (list.length > show.length ? '<p class="muted">Showing 80 of ' + list.length + ' – search to narrow down.</p>' : '') +
-    '<p class="muted">★ = full tracking (production, coating, dispatch, material)</p>';
+    '<p class="muted">★ = full tracking (production, coating, dispatch, material) · app v3</p>';
   document.querySelectorAll('.order').forEach(b => b.onclick = () => { const o = ORDERS.find(x => x.id === b.dataset.o); if (o && o.detailed) openOrder(o.id); else showOrder(o); window.scrollTo(0, 0); });
 }
 function showOrder(o) {
@@ -179,8 +179,11 @@ const DOC_ICON = { folder: '📁', inspection: '🔍', production: '🏭', bom: 
 function docsCard(o) {
   if (!o) return '';
   const docs = o.docs || [], rem = o.remarks || [];
-  if (!docs.length && !rem.length) return '';
-  return '<div class="card"><h2>Documents</h2>' + docs.map(d => '<a class="btn sec" style="text-align:left;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="' + esc(d.url) + '">' + (DOC_ICON[d.kind] || '📄') + ' ' + esc(d.label) + '</a>').join('') +
+  const ALL = [['folder', 'File folder'], ['inspection', 'Inspection files'], ['production', 'Daily production'], ['bom', 'Bill of material']];
+  const btns = ALL.map(([k, label]) => { const d = docs.find(x => x.kind === k);
+    return d ? '<a class="btn sec" style="text-align:left;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="' + esc(d.url) + '">' + DOC_ICON[k] + ' ' + label + '</a>'
+             : '<div class="btn sec" style="text-align:left;margin-top:8px;opacity:.45;border-style:dashed">' + DOC_ICON[k] + ' ' + label + ' <span style="font-weight:400;font-size:13px">– no link in Order Status yet</span></div>'; }).join('');
+  return '<div class="card"><h2>📂 Documents</h2>' + btns +
     (rem.length ? '<div style="margin-top:10px">' + rem.map(r => '<div class="line muted">📝 ' + esc(r) + '</div>').join('') + '</div>' : '') +
     '<p class="muted" style="margin-top:6px">Folders open in WD My Cloud Home. Links come from the Order Status sheet.</p></div>';
 }
@@ -336,6 +339,7 @@ function vMat(d) {
 }
 
 /* ---------------- start ---------------- */
+console.log('WORKMEC ORDERS v3 18-Dec');
 if (PIN) home(); else showPin('');
 </script>
 </body>
