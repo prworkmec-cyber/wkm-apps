@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d6e">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WORKMEC ORDERS">
+<title>WORKMEC ORDERS</title>
+<style>
+  :root{--b:#0f3d6e;--b2:#1a73e8;--bg:#f2f4f7;--card:#fff;--t:#1d2733;--m:#5f6b7a;--g:#188038;--r:#c5221f;--a:#b06000;--line:#e3e7ee}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--t);padding-bottom:76px}
+  header{position:sticky;top:0;z-index:20;background:var(--b);color:#fff;padding:10px 14px calc(10px) ;display:flex;align-items:center;gap:10px}
+  header h1{font-size:17px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header button{background:rgba(255,255,255,.15);border:0;color:#fff;font-size:15px;padding:7px 11px;border-radius:8px}
+  .wrap{max-width:760px;margin:auto;padding:10px 12px}
+  .sub{font-size:12px;color:var(--m);margin:2px 2px 8px;display:flex;justify-content:space-between}
+  .card{background:var(--card);border-radius:12px;padding:12px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .card h2{font-size:13px;letter-spacing:.3px;text-transform:uppercase;color:var(--b);margin:0 0 8px}
+  .alert{background:#fff4e5;border:1px solid #f0c27a;border-radius:10px;padding:9px 11px;font-size:14px;color:#7a4b00;margin:8px 0}
+  .alert.ok{background:#e8f5e9;border-color:#a5d6a7;color:#1e5e25}
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .kpi{background:#f6f8fb;border-radius:10px;padding:9px}
+  .kpi .l{font-size:11px;color:var(--m);text-transform:uppercase}
+  .kpi .v{font-size:19px;font-weight:700;margin-top:2px;word-break:break-word}
+  .kpi .v.s{font-size:14px}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+  .row:first-of-type{border-top:0}
+  .row .k{color:var(--m)} .row .v{font-weight:600;text-align:right}
+  .item{border-top:1px solid var(--line);padding:9px 0}
+  .item:first-of-type{border-top:0}
+  .item .n{font-weight:600;font-size:14px}
+  .item .g{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:5px}
+  .item .g div{font-size:12px;color:var(--m)} .item .g b{display:block;font-size:15px;color:var(--t)}
+  .red{color:var(--r)!important} .grn{color:var(--g)!important} .amb{color:var(--a)!important}
+  .pill{display:inline-block;font-size:11px;padding:2px 7px;border-radius:10px;background:#e8eef7;color:var(--b);font-weight:600}
+  .pill.big{background:#f3e5f5;color:#7b1fa2} .pill.small{background:#e3f2fd;color:#1565c0}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{padding:6px 5px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+  th{color:var(--m);font-weight:500;font-size:11px;border-top:0}
+  td:first-child,th:first-child{text-align:left}
+  .scroll{overflow-x:auto}
+  nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #d6dce5;display:flex;padding:5px 4px calc(5px + env(safe-area-inset-bottom));z-index:20}
+  nav button{flex:1;border:0;background:none;font-size:11px;color:var(--m);padding:5px 2px;border-radius:10px;line-height:1.35}
+  nav button span{display:block;font-size:19px}
+  nav button.on{background:#e3eefd;color:var(--b2);font-weight:700}
+  .hide{display:none!important}
+  .btn{display:block;width:100%;border:0;border-radius:10px;padding:13px;font-size:16px;font-weight:600;background:var(--b2);color:#fff;margin-top:10px}
+  .btn.sec{background:#fff;color:var(--b2);border:2px solid var(--b2)}
+  .btn.g{background:var(--g)}
+  label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+  input,select,textarea{width:100%;font-size:16px;padding:10px;border:1px solid #c8d0db;border-radius:9px;background:#fff}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .order{display:block;width:100%;text-align:left;border:0;background:var(--card);border-radius:12px;padding:14px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.08);font-size:15px}
+  .order b{font-size:17px;display:block;margin-bottom:3px}
+  #pinBox{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;align-items:center;justify-content:center}
+  #pinBox .pb{width:100%;max-width:330px;padding:20px;text-align:center}
+  #pinIn{font-size:28px;text-align:center;letter-spacing:8px;margin:14px 0}
+  #msg{position:fixed;left:12px;right:12px;bottom:84px;background:#263238;color:#fff;border-radius:10px;padding:11px 13px;font-size:14px;z-index:60;white-space:pre-line}
+  .muted{color:var(--m);font-size:13px}
+  .mv{font-size:13px;border-top:1px solid var(--line);padding:7px 0;display:flex;justify-content:space-between;gap:8px}
+  .mv:first-of-type{border-top:0}
+  .seg{display:flex;gap:6px;overflow-x:auto;margin:4px 0 6px;padding-bottom:3px}
+  .seg button{flex:none;border:1px solid #c8d0db;background:#fff;border-radius:18px;padding:7px 12px;font-size:13px}
+  .seg button.on{background:var(--b);color:#fff;border-color:var(--b)}
+  .chips{display:flex;gap:6px;overflow-x:auto;margin:8px 0;padding-bottom:2px}
+  .chips button{flex:none;border:1px solid #c8d0db;background:#fff;border-radius:18px;padding:7px 12px;font-size:13px}
+  .chips button.on{background:var(--b);color:#fff;border-color:var(--b)}
+  .order .meta{font-size:12px;color:var(--m);margin-top:5px}
+  .order .desc{font-size:13px;color:var(--t);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .st{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;float:right;margin-left:6px}
+  .st.p{background:#e3f2fd;color:#1565c0} .st.w{background:#fff3e0;color:#b06000} .st.h{background:#fce4ec;color:#ad1457} .st.d{background:#e8f5e9;color:#2e7d32} .st.c{background:#eceff1;color:#607d8b}
+  .line{border-top:1px solid var(--line);padding:9px 0;font-size:14px;white-space:pre-line}
+  .line:first-of-type{border-top:0}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px}
+  @keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="pinBox" class="hide"><div class="pb">
+  <h2 style="color:var(--b);margin:0">WORKMEC ORDERS</h2><p class="muted">WORKMEC FZE · enter your PIN</p>
+  <input type="password" id="pinIn" inputmode="numeric" autocomplete="off" maxlength="8">
+  <button class="btn" id="pinGo">Open</button><p id="pinMsg" class="red" style="min-height:20px"></p></div></div>
+
+<header><button id="back" class="hide">‹</button><h1 id="hTitle">WORKMEC ORDERS</h1><button id="reload" title="Refresh">⟳</button><button id="menu" title="Account">☰</button></header>
+<div class="wrap" id="main"></div>
+<nav id="nav" class="hide">
+  <button data-t="over" class="on"><span>🏠</span>Overview</button>
+  <button data-t="prod"><span>🏭</span>Production</button>
+  <button data-t="coat"><span>🎨</span>Coating</button>
+  <button data-t="disp"><span>🚚</span>Dispatch</button>
+  <button data-t="mat"><span>📦</span>Material</button>
+</nav>
+<div id="msg" class="hide"></div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbygNAt3BORXl47Th-s4sZRiKSNW2JOc41o0_X8EKrmaKXAyeasuz9aBH6pxGldeKZtzDg/exec';
+const PROD_APP = '../qatalum/';
+const $ = id => document.getElementById(id);
+const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+                set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = s => { const n = parseFloat(String(s).replace(/,/g, '')); return isNaN(n) ? null : n; };
+let PIN = store.get('erp_pin'), ROLE = store.get('erp_role'), ORDERS = [], ORDER = null, DATA = null, TAB = 'over', COATER = 0;
+
+function toast(t, ms) { const m = $('msg'); m.textContent = t; m.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => m.classList.add('hide'), ms || 3500); }
+function call(p) {
+  return fetch(API + '?' + new URLSearchParams(Object.assign({ pin: PIN }, p)).toString(), { redirect: 'follow' })
+    .then(r => { if (!r.ok) throw new Error('Server error ' + r.status); return r.json(); })
+    .then(j => { if (j && j.error) { if (/Wrong PIN/.test(j.error)) showPin(j.error); throw new Error(j.error); } return j; });
+}
+const roleName = r => ({ Admin: 'Admin', View: 'View only', Day: 'Day supervisor', Night: 'Night supervisor' }[r] || r);
+
+/* ---------------- PIN ---------------- */
+function showPin(m) { PIN = ''; ROLE = ''; store.set('erp_pin', ''); store.set('erp_role', ''); $('pinMsg').textContent = m || ''; $('pinIn').value = ''; $('pinBox').classList.remove('hide'); setTimeout(() => $('pinIn').focus(), 60); }
+$('pinGo').onclick = () => {
+  const p = $('pinIn').value.trim(); if (!p) return; $('pinMsg').textContent = 'Checking…';
+  fetch(API + '?' + new URLSearchParams({ api: 'erp_orders', pin: p })).then(r => r.json()).then(j => {
+    if (j.error || !j.role) { $('pinMsg').textContent = /Wrong PIN/.test(j.error || '') ? 'Wrong PIN' : (j.error || 'Wrong PIN'); return; }
+    PIN = p; ROLE = j.role; store.set('erp_pin', p); store.set('erp_role', ROLE); ORDERS = j.orders || []; store.set('wo_orders', JSON.stringify(ORDERS)); $('pinBox').classList.add('hide'); home();
+  }).catch(e => $('pinMsg').textContent = e.message);
+};
+$('pinIn').onkeydown = e => { if (e.key === 'Enter') $('pinGo').click(); };
+$('menu').onclick = () => { if (confirm('Signed in as: ' + roleName(ROLE) + '\n\nSign out / change PIN?')) showPin(''); };
+
+/* ---------------- Orders (home) ---------------- */
+let FILTER = 'active', QUERY = '';
+const stCls = st => ({ 'IN PRODUCTION': 'p', 'IN WAITING': 'w', 'ON HOLD': 'h', 'DELIVERED': 'd', 'CANCELED': 'c', 'CANCELLED': 'c' }[st] || 'c');
+const isActive = o => /PRODUCTION|WAITING|HOLD/.test(o.status || '');
+function home(fresh) {
+  ORDER = null; DATA = null; $('nav').classList.add('hide'); $('back').classList.add('hide'); $('hTitle').textContent = 'WORKMEC ORDERS';
+  if (!ORDERS.length) { try { ORDERS = JSON.parse(store.get('wo_orders') || '[]'); } catch (e) { ORDERS = []; } }
+  if (ORDERS.length) drawHome(); else $('main').innerHTML = '<p class="muted">Loading orders…</p>';
+  $('reload').innerHTML = '<span class="spin"></span>';
+  call({ api: 'erp_orders', fresh: fresh ? '1' : '' }).then(j => {
+    ORDERS = j.orders || []; ROLE = j.role; store.set('erp_role', ROLE); store.set('wo_orders', JSON.stringify(ORDERS)); $('reload').textContent = '⟳';
+    if (!ORDER) drawHome();
+  }).catch(e => { $('reload').textContent = '⟳'; toast('⚠ ' + e.message); });
+}
+function drawHome() {
+  const cnt = { active: ORDERS.filter(isActive).length, DELIVERED: ORDERS.filter(o => o.status === 'DELIVERED').length, CANCELED: ORDERS.filter(o => /CANCEL/.test(o.status)).length, all: ORDERS.length };
+  const chips = [['active', 'Active'], ['DELIVERED', 'Delivered'], ['CANCELED', 'Canceled'], ['all', 'All']];
+  $('main').innerHTML = '<div class="sub"><span>' + esc(roleName(ROLE)) + '</span><span>' + ORDERS.length + ' orders</span></div>' +
+    '<input id="q" type="search" placeholder="Search PO, customer, size, invoice…" value="' + esc(QUERY) + '">' +
+    '<div class="chips">' + chips.map(c => '<button data-f="' + c[0] + '" class="' + (FILTER === c[0] ? 'on' : '') + '">' + c[1] + ' (' + cnt[c[0]] + ')</button>').join('') + '</div>' +
+    ((ROLE === 'Day' || ROLE === 'Night' || ROLE === 'Admin') ? '<a class="btn sec" style="text-align:center;text-decoration:none;margin-bottom:6px" href="' + PROD_APP + '">➕ Enter daily production (PO 2360)</a>' : '') +
+    '<div id="olist"></div>';
+  document.querySelectorAll('.chips button').forEach(b => b.onclick = () => { FILTER = b.dataset.f; drawHome(); });
+  $('q').oninput = () => { QUERY = $('q').value; drawList(); };
+  drawList();
+}
+function drawList() {
+  const q = QUERY.trim().toLowerCase();
+  let list = ORDERS.filter(o => FILTER === 'all' ? true : FILTER === 'active' ? isActive(o) : FILTER === 'CANCELED' ? /CANCEL/.test(o.status) : o.status === FILTER);
+  if (q) list = ORDERS.filter(o => (o.id + ' ' + o.name + ' ' + o.dest + ' ' + o.inv.join(' ') + ' ' + o.lines.map(l => l.desc).join(' ')).toLowerCase().includes(q));
+  const show = list.slice(0, 80);
+  $('olist').innerHTML = (show.length ? show.map(o => '<button class="order" data-o="' + esc(o.id) + '"><span class="st ' + stCls(o.status) + '">' + esc(o.status || '—') + '</span><b>PO ' + esc(o.id) + (o.detailed ? ' ★' : '') + '</b>' +
+    '<div>' + esc(o.name || '—') + (o.dest && o.dest !== o.name ? ' → ' + esc(o.dest) : '') + '</div>' +
+    '<div class="desc">' + esc((o.lines[0] || {}).desc || '') + '</div>' +
+    '<div class="meta">' + esc(o.type || '') + ' · ' + (o.qty || 0).toLocaleString('en-US') + ' pcs' + (o.lines.length > 1 ? ' · ' + o.lines.length + ' lines' : '') + (o.date ? ' · ordered ' + esc(o.date) : '') + (o.delivery ? ' · delivery ' + esc(o.delivery) : '') + '</div></button>').join('')
+    : '<p class="muted">No orders found.</p>') + (list.length > show.length ? '<p class="muted">Showing 80 of ' + list.length + ' – search to narrow down.</p>' : '') +
+    '<p class="muted">★ = full tracking (production, coating, dispatch, material)</p>';
+  document.querySelectorAll('.order').forEach(b => b.onclick = () => { const o = ORDERS.find(x => x.id === b.dataset.o); if (o && o.detailed) openOrder(o.id); else showOrder(o); window.scrollTo(0, 0); });
+}
+function showOrder(o) {
+  if (!o) return;
+  ORDER = o; $('nav').classList.add('hide'); $('back').classList.remove('hide'); $('hTitle').textContent = 'PO ' + o.id;
+  $('main').innerHTML = '<div class="card"><span class="st ' + stCls(o.status) + '">' + esc(o.status) + '</span><h2>PO ' + esc(o.id) + '</h2>' +
+    kv('Customer / project', o.name || '—') + kv('Destination', o.dest || '—') + kv('Order date', o.date || '—') + kv('Delivery date', o.delivery || '—') +
+    kv('Invoice(s)', o.inv.join(', ') || '—') + kv('Total qty', (o.qty || 0).toLocaleString('en-US') + ' pcs') + kv('Type', o.type || '—') + '</div>' +
+    '<div class="card"><h2>Order lines (' + o.lines.length + ')</h2>' + o.lines.map((l, i) => '<div class="line"><b>' + (i + 1) + '.</b> ' + esc(l.desc) +
+      '<div class="meta muted" style="margin-top:4px">' + esc(l.qty) + ' pcs · ' + esc(l.type) + (l.status ? ' · ' + esc(l.status) : '') + (l.delivery ? ' · ' + esc(l.delivery) : '') + '</div></div>').join('') + '</div>' +
+    '<p class="muted">Full tracking (production, coating, dispatch) is available for orders marked ★. More orders can be connected when they get a tracking sheet.</p>';
+}
+$('back').onclick = () => { ORDER = null; DATA = null; home(); };
+
+/* ---------------- Order ---------------- */
+function openOrder(id, fresh) {
+  ORDER = ORDERS.find(o => o.id === id) || { id: id, po: id, name: '' };
+  $('hTitle').textContent = 'PO ' + ORDER.id + ' · ' + (ORDER.name || ''); $('back').classList.remove('hide'); $('nav').classList.remove('hide');
+  const cached = store.get('erp_dash_' + id);
+  if (cached && !fresh) { try { DATA = JSON.parse(cached); render(); } catch (e) {} }
+  if (!DATA) $('main').innerHTML = '<p class="muted">Loading ' + esc(ORDER.po) + '… (first time can take 10 s)</p>';
+  $('reload').innerHTML = '<span class="spin"></span>';
+  call({ api: 'erp_dash', order: id, fresh: fresh ? '1' : '' }).then(d => {
+    DATA = d; store.set('erp_dash_' + id, JSON.stringify(d)); render(); $('reload').textContent = '⟳';
+  }).catch(e => { $('reload').textContent = '⟳'; toast('⚠ ' + e.message + (DATA ? '\nShowing last saved data.' : '')); });
+}
+$('reload').onclick = () => { if (ORDER && ORDER.detailed) openOrder(ORDER.id, true); else if (!ORDER) home(true); };
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { TAB = b.dataset.t; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); render(); window.scrollTo(0, 0); });
+
+function render() {
+  if (!DATA) return;
+  const d = DATA, head = '<div class="sub"><span>' + esc(roleName(ROLE)) + '</span><span>Updated ' + esc(d.at) + '</span></div>';
+  $('main').innerHTML = head + ({ over: vOver, prod: vProd, coat: vCoat, disp: vDisp, mat: vMat }[TAB])(d);
+  if (TAB === 'coat') bindCoat();
+}
+
+/* helpers */
+const kv = (k, v, cls) => '<div class="row"><span class="k">' + esc(k) + '</span><span class="v ' + (cls || '') + '">' + esc(v) + '</span></div>';
+const pairRows = (h, v, skip) => h.map((x, i) => (x && !(skip || []).includes(i)) ? kv(x, v[i] || '—', /behind|^-/.test(v[i] || '') ? 'red' : '') : '').join('');
+const cutAt = (rows, re) => { const i = rows.findIndex(r => re.test(r[0] || '')); return i < 0 ? rows : rows.slice(0, i); };
+function dateCls(s) { const m = String(s).match(/(\d{1,2})-(\w{3})-(\d{4})/); if (!m) return ''; const d = new Date(m[1] + ' ' + m[2] + ' ' + m[3]); const days = (d - new Date()) / 864e5; return days < 0 ? 'red' : days < 14 ? 'amb' : ''; }
+
+/* ---------------- Overview ---------------- */
+function vOver(d) {
+  const alertOk = !/⚠|ORDER NOW|LOW|LATE/i.test(d.alert || '');
+  let h = '<div class="alert ' + (alertOk ? 'ok' : '') + '">' + esc((d.alert || '').replace(/^.*?·\s*/, '')) + '</div>';
+  const k = d.kpi || [[], []];
+  h += '<div class="card"><div class="kpis">' + k[0].map((l, i) => l ? '<div class="kpi"><div class="l">' + esc(l) + '</div><div class="v ' + ((k[1][i] || '').length > 14 ? 's' : '') + '">' + esc(k[1][i] || '—') + '</div></div>' : '').join('') + '</div></div>';
+  if (d.production && d.production.rows.length > 1) {
+    const [hh, vv] = d.production.rows;
+    h += '<div class="card"><h2>Production</h2><div class="kpis">' +
+      '<div class="kpi"><div class="l">Remaining</div><div class="v">' + esc(vv[2]) + '</div></div>' +
+      '<div class="kpi"><div class="l">Complete</div><div class="v">' + esc(vv[3]) + '</div></div>' +
+      '<div class="kpi"><div class="l">Avg / day (plan ' + esc(vv[5]) + ')</div><div class="v">' + esc(vv[4]) + '</div></div>' +
+      '<div class="kpi"><div class="l">Vs plan</div><div class="v ' + (/behind/.test(vv[6]) ? 'red' : 'grn') + '">' + esc(vv[6]) + '</div></div></div>' +
+      kv('Last day', (vv[0] || '').split('·').slice(1).join('·').replace(/last day/i, '').trim()) + kv('Finish @ actual pace', vv[8], 'red') + kv('Finish @ plan', vv[7]) + kv('Workers (Day / Night)', vv[9]) + '</div>';
+  }
+  if (d.coatWhere && d.coatWhere.length === 2) {
+    const [hh, vv] = d.coatWhere;
+    h += '<div class="card"><h2>Where the cages are</h2><div class="kpis">' +
+      [[2, ''], [3, 'grn'], [6, ''], [8, '']].map(([i, c]) => '<div class="kpi"><div class="l">' + esc(hh[i]) + '</div><div class="v ' + c + '">' + esc(vv[i]) + '</div></div>').join('') +
+      '</div>' + kv('Made at WKM (total)', vv[0]) + kv('% of order delivered', vv[9]) + '</div>';
+  }
+  if (d.packing && d.packing.rows.length > 1) {
+    const [hh, vv] = d.packing.rows;
+    h += '<div class="card"><h2>Packing & dispatch</h2>' + pairRows(hh, vv, [0, 1]) + '</div>';
+  }
+  return h;
+}
+
+/* ---------------- Production ---------------- */
+function vProd(d) {
+  let h = '';
+  if (ROLE !== 'View') h += '<a class="btn" style="text-align:center;text-decoration:none" href="' + PROD_APP + '">➕ Enter daily production</a>';
+  h += '<div class="card"><h2>Cages per day (last 3 weeks)</h2><table><tr><th>Date</th><th>Day</th><th>Night</th><th>Total</th></tr>' +
+    (d.days || []).map(r => { const t = (num(r.day) || 0) + (num(r.night) || 0);
+      const b = x => x ? ' <span class="pill ' + (x === 'Big' ? 'big' : 'small') + '">' + (x === 'Big' ? 'B' : 'S') + '</span>' : '';
+      return '<tr><td>' + esc(r.date.replace(/-\d{4}$/, '')) + ' <span class="muted">' + esc((r.week || '').split(' ')[0]) + '</span></td><td>' + esc(r.day || '–') + b(r.ballDay) + '</td><td>' + esc(r.night || '–') + b(r.ballNight) + '</td><td><b class="' + (t < 200 ? 'amb' : 'grn') + '">' + t + '</b></td></tr>'; }).join('') +
+    '</table><p class="muted">S = small-ball rings, B = big-ball rings · plan 200 / day</p></div>';
+  if (d.components) {
+    const rows = cutAt(d.components.rows, /^PRODUCTION/), hh = rows[0] || [];
+    h += '<div class="card"><h2>Components in stock</h2>' + rows.slice(1).map(r => '<div class="item"><div class="n">' + esc(r[0]) + '</div><div class="g">' +
+      '<div>In stock<b>' + esc(r[4]) + '</b></div><div>Enough for<b>' + esc(r[6]) + ' cages</b></div><div>Days<b class="' + ((num(r[7]) || 0) < 3 ? 'red' : (num(r[7]) || 0) < 7 ? 'amb' : '') + '">' + esc(r[7]) + '</b></div>' +
+      '<div>Made<b>' + esc(r[2]) + '</b></div><div>Used<b>' + esc(r[3]) + '</b></div><div>Per cage<b>' + esc(r[1]) + '</b></div></div></div>').join('') + '</div>';
+  }
+  return h;
+}
+
+/* ---------------- Coating ---------------- */
+function vCoat(d) {
+  let h = '';
+  if (d.coaterSplit && d.coaterSplit.length > 1) {
+    const hh = d.coaterSplit[0];
+    h += '<div class="card"><h2>All coaters</h2><div class="scroll"><table><tr><th>Coater</th><th>Sent</th><th>Back</th><th>At coater</th><th>Plastic</th><th>Stickers</th></tr>' +
+      d.coaterSplit.slice(1).map(r => '<tr><td>' + esc(r[0].replace(/ POWDER COATING| LLC| AND GLASS/g, '')) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td><b>' + esc(r[5]) + '</b></td><td>' + esc(r[6]) + '</td><td>' + esc(r[7]) + '</td></tr>').join('') +
+      '</table></div><p class="muted">Plastic = rolls that should be at the coater · Stickers in pcs</p></div>';
+  }
+  const cs = d.coaters || [];
+  h += '<div class="seg">' + cs.map((c, i) => '<button data-c="' + i + '" class="' + (i === COATER ? 'on' : '') + '">' + esc(c.tab.replace(/ POWDER COATING| LLC/g, '')) + '</button>').join('') + '</div>';
+  const c = cs[COATER];
+  if (c) {
+    h += '<div class="card"><h2>' + esc(c.company) + '</h2><table><tr><th></th><th>Top</th><th>Bottom</th><th>Cages</th></tr>' +
+      c.balance.map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td><b>' + esc(r[3]) + '</b></td></tr>').join('') + '</table></div>';
+    if (ROLE === 'Admin') h += addForm(c);
+    h += '<div class="card"><h2>Last movements</h2>' + (c.moves.length ? c.moves.map(m => '<div class="mv"><span><b>' + esc(m.date) + '</b> · ' + esc(m.move) +
+      '<br><span class="muted">' + esc(m.carrier) + ' ' + esc(m.no) + (m.doc ? ' · ' + esc(m.doc) : '') + (m.rem ? ' · ' + esc(m.rem) : '') + '</span></span><span style="text-align:right">' + esc(m.top) + ' / ' + esc(m.bottom) + '<br><span class="muted">' + esc(m.gross) + ' kg</span></span></div>').join('') : '<p class="muted">No movements yet.</p>') + '</div>';
+  }
+  return h;
+}
+function addForm(c) {
+  const t = new Date(), pad = n => String(n).padStart(2, '0'), today = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
+  const moves = ['To coater', 'Re-coat to coater', 'Back from coater', 'Coater → customer', 'WKM → customer', 'Empty carrier back'];
+  return '<div class="card" id="addCard"><h2>Add movement – ' + esc(c.tab.replace(/ POWDER COATING| LLC/g, '')) + '</h2>' +
+    '<button class="btn sec" id="openAdd">➕ New movement</button><div id="addF" class="hide">' +
+    '<div class="two"><div><label>Date</label><input type="date" id="fDate" value="' + today + '" max="' + today + '"></div>' +
+    '<div><label>Movement</label><select id="fMove">' + moves.map(m => '<option>' + m + '</option>').join('') + '</select></div></div>' +
+    '<div class="two"><div><label>Carrier</label><select id="fCar"><option>Crate</option><option>Trolley</option><option>Loose</option></select></div>' +
+    '<div><label>Crate / trolley no(s)</label><input id="fNo" placeholder="e.g. 52, 53, 55" inputmode="text"></div></div>' +
+    '<p class="muted" style="margin:4px 0">Several numbers = one line each, same top/bottom pcs.</p>' +
+    '<div class="two"><div><label>Top pcs (each)</label><input id="fTop" type="number" inputmode="numeric" value="110"></div>' +
+    '<div><label>Bottom pcs (each)</label><input id="fBot" type="number" inputmode="numeric" value="110"></div></div>' +
+    '<div class="two"><div><label>Doc / DN no</label><input id="fDoc" placeholder="0051-WKM-2026"></div><div><label>Remarks</label><input id="fRem"></div></div>' +
+    '<button class="btn g" id="fSave">Save to sheet</button></div></div>';
+}
+function bindCoat() {
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { COATER = +b.dataset.c; render(); });
+  if (!$('openAdd')) return;
+  $('openAdd').onclick = () => { $('addF').classList.toggle('hide'); };
+  $('fSave').onclick = () => {
+    const c = DATA.coaters[COATER], nos = $('fNo').value.split(/[,\s]+/).filter(Boolean), n = Math.max(1, nos.length);
+    const p = { api: 'erp_coat_add', order: ORDER.id, coater: c.tab, date: $('fDate').value, move: $('fMove').value, carrier: $('fCar').value, no: nos.join(','), top: $('fTop').value, bottom: $('fBot').value, doc: $('fDoc').value.trim(), remarks: $('fRem').value.trim() };
+    if (!p.top && !p.bottom) return toast('Enter top and bottom pcs');
+    if (!confirm('Save to ' + c.company + '?\n\n' + p.date + ' · ' + p.move + '\n' + p.carrier + ' ' + (nos.join(', ') || '(no number)') + '\n' + n + ' line(s) × ' + p.top + ' top / ' + p.bottom + ' bottom' + (p.doc ? '\nDoc ' + p.doc : ''))) return;
+    $('fSave').disabled = true; $('fSave').textContent = 'Saving…';
+    call(p).then(r => { toast('✓ ' + r.message); openOrder(ORDER.id, true); })
+      .catch(e => { toast('⚠ ' + e.message, 6000); $('fSave').disabled = false; $('fSave').textContent = 'Save to sheet'; });
+  };
+}
+
+/* ---------------- Dispatch ---------------- */
+function vDisp(d) {
+  let h = '';
+  if (d.packing && d.packing.rows.length > 1) { const [hh, vv] = d.packing.rows; h += '<div class="card"><h2>Packing</h2>' + kv('Crate', vv[0]) + pairRows(hh, vv, [0, 1]) + '</div>'; }
+  if (d.filling && d.filling.length) h += '<div class="card"><h2>Crates being filled</h2>' + d.filling.map(f => kv('Crate ' + f.crate, f.top + ' top / ' + f.bottom + ' bottom · ' + f.status)).join('') + '</div>';
+  h += '<div class="card"><h2>Lots (trucks)</h2>' + (d.lots || []).map(l => '<div class="item"><div class="n">Lot ' + esc(l.lot) + ' · ' + esc(l.sent) + ' <span class="pill" style="float:right">' + esc(l.status || 'Not sent') + '</span></div>' +
+    '<div class="g"><div>Date<b>' + esc(l.date || '—') + '</b></div><div>Net kg<b>' + esc(l.net) + '</b></div><div>Gross kg<b>' + esc(l.gross) + '</b></div>' +
+    '<div>DN<b>' + esc(l.dn || '—') + '</b></div><div>Invoice<b>' + esc((l.inv || '—').replace('WKM FZE ', '')) + '</b></div><div>Truck<b>' + esc(l.truck || '—') + '</b></div></div>' +
+    (l.driver ? '<div class="muted" style="margin-top:4px">Driver: ' + esc(l.driver) + '</div>' : '') + '</div>').join('') + '</div>';
+  return h;
+}
+
+/* ---------------- Material ---------------- */
+function vMat(d) {
+  const rows = d.material || [];
+  let h = '<div class="card"><h2>Material stock</h2>' + rows.slice(1).map(r => '<div class="item"><div class="n">' + esc(r[0]) + '</div><div class="g">' +
+    '<div>Balance<b>' + esc(r[5]) + ' ' + esc((r[1] || '').toLowerCase()) + '</b></div><div>Days left<b class="' + ((num(r[6]) || 0) < 30 ? 'red' : (num(r[6]) || 0) < 60 ? 'amb' : 'grn') + '">' + esc(r[6]) + '</b></div><div>Order by<b class="' + dateCls(r[9]) + '">' + esc(r[9]) + '</b></div>' +
+    '<div>Received<b>' + esc(r[3]) + '</b></div><div>Used<b>' + esc(r[4]) + '</b></div><div>Avg / day<b>' + esc(r[7]) + '</b></div></div>' +
+    '<div class="muted" style="margin-top:3px">Total required ' + esc(r[2]) + ' · needed for 3 months ' + esc(r[8]) + '</div></div>').join('') + '</div>';
+  (d.wire || []).forEach(w => {
+    h += '<div class="card"><h2>Essen ' + esc(w.label) + '</h2>' + kv('Order ' + (w.po || '').trim(), (w.order || '') + ' kg') + kv('Still to receive', (w.now && w.now.toReceive || '—') + ' kg', /^-/.test(w.now && w.now.toReceive || '') ? 'red' : '') + kv('Stock in hand (wire sheet)', (w.now && w.now.stock || '—') + ' kg') +
+      '<table style="margin-top:6px"><tr><th>Date</th><th>Invoice</th><th>Received kg</th></tr>' + w.rows.map(r => '<tr><td>' + esc(r.date) + '</td><td>' + esc(r.inv) + '</td><td>' + esc(r.recv) + '</td></tr>').join('') + '</table></div>';
+  });
+  return h;
+}
+
+/* ---------------- start ---------------- */
+if (PIN) home(); else showPin('');
+</script>
+</body>
+</html>
