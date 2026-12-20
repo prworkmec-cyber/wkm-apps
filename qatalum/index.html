@@ -154,11 +154,11 @@
   function showBall() {
     $('bSmall').classList.toggle('on', ball === 'Small'); $('bBig').classList.toggle('on', ball === 'Big');
     const saved = live && live.entry.ball || '';
-    let n = ball ? 'This shift\'s cages are deducted from <b>' + BALL_NAME[ball] + '</b> spider ring stock.' : 'Tick which rings were used.';
+    let n = ball ? 'This shift\'s cages are deducted from <b>' + BALL_NAME[ball] + '</b> spider ring stock.' : '<b style="color:#c5221f">Tick Small balls or Big balls for THIS shift.</b>';
     if (saved && ball !== saved) n += '<br><span style="color:#b06000;font-weight:bold">Saved: ' + BALL_NAME[saved] + ' → will be changed to ' + BALL_NAME[ball] + '</span>';
     else if (!saved && ball && live && live.lastBall === ball) n += '<br><span style="color:#555">Same as the last shift – change it if different.</span>';
     $('ballNote').innerHTML = n;
-    $('ballBox').classList.remove('need');
+    $('ballBox').classList.toggle('need', !ball);
   }
   $('bSmall').onclick = () => { ball = 'Small'; showBall(); };
   $('bBig').onclick = () => { ball = 'Big'; showBall(); };
@@ -219,7 +219,7 @@
       '<div><span>Complete</span><span>' + (live.totals.order ? (after.cages / live.totals.order * 100).toFixed(1) : 0) + '%</span></div>';
   }
 
-  function fillSaved() { F.forEach(f => { const s = live.entry[f[0]]; $('f_' + f[0]).value = (s === '' || s == null || (f[3] === 'ctr' && Number(s) === 0)) ? '' : s; }); ball = live.entry.ball || live.lastBall || ''; showBall(); saveLabel(); }
+  function fillSaved() { F.forEach(f => { const s = live.entry[f[0]]; $('f_' + f[0]).value = (s === '' || s == null || (f[3] === 'ctr' && Number(s) === 0)) ? '' : s; }); ball = live.entry.ball || '';   /* Haroon 20 Dec: no carry-over from the last shift – supervisor must tick every shift */ showBall(); saveLabel(); }
   let req = 0;
   function load(keepMsg) {
     if (!keepMsg) $('msg').textContent = 'Loading…';
