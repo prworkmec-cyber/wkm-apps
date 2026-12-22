@@ -174,16 +174,44 @@
   $('bMix').onclick = () => { ball = 'Mix'; showBall(); setTimeout(() => $('mixN').focus(), 50); };
   $('mixN').oninput = showBall;
   $('f_cages').addEventListener('input', () => { if (ball === 'Mix') showBall(); });
+  /* Haroon 22 Dec: balls on the NORMAL spider rings MADE this shift – Small / Big / Both (two quantities).
+     Saved as 'Small', 'Big' or the number of SMALL-ball rings (rest big). */
+  let sball = '';
+  $('f_spn').closest('.fld').insertAdjacentHTML('beforeend',
+    '<div class="ballbox" id="sbBox"><div class="bt">Balls on these spider rings (made this shift)</div>' +
+    '<div class="bb"><button type="button" id="sbSmall">⚪ Small balls</button><button type="button" id="sbBig">⚫ Big balls</button><button type="button" id="sbMix">⚪⚫ Both</button></div>' +
+    '<div id="sbMixBox" style="display:none;margin-top:8px"><label style="margin:0 0 4px">Small-ball spider rings</label><input type="number" inputmode="numeric" min="0" id="sbS">' +
+    '<label style="margin:8px 0 4px">Big-ball spider rings</label><input type="number" inputmode="numeric" min="0" id="sbB"></div>' +
+    '<div class="bn" id="sbNote"></div></div>');
+  const sbName = x => isMix(x) ? 'Both (' + fmt(x) + ' small balls, rest big)' : (BALL_NAME[x] || x || '–');
+  function showSb() {
+    ['Small', 'Big', 'Mix'].forEach(k => $('sb' + k).classList.toggle('on', sball === k));
+    const mix = sball === 'Mix', sp = $('f_spn');
+    $('sbMixBox').style.display = mix ? '' : 'none'; sp.readOnly = mix;
+    if (mix) { const a = num($('sbS').value), b = num($('sbB').value); sp.value = (a === null && b === null) ? '' : (a || 0) + (b || 0); calc(); }
+    const n = num(sp.value), saved = (live && live.entry.spnBall) || '';
+    let t = !n ? '' : !sball ? '<b style="color:#c5221f">Tick Small balls, Big balls or Both for these spider rings.</b>'
+      : mix ? 'Total ' + fmt(n) + ' = <b>' + fmt(num($('sbS').value) || 0) + '</b> small balls + <b>' + fmt(num($('sbB').value) || 0) + '</b> big balls'
+      : 'All ' + fmt(n) + ' are added to <b>' + BALL_NAME[sball] + '</b> spider ring stock.';
+    if (saved && n) t += '<br><span style="color:#555">Saved: ' + sbName(saved) + '</span>';
+    $('sbNote').innerHTML = t;
+    $('sbBox').classList.toggle('need', !!n && !sball);
+  }
+  $('sbSmall').onclick = () => { sball = 'Small'; showSb(); };
+  $('sbBig').onclick = () => { sball = 'Big'; showSb(); };
+  $('sbMix').onclick = () => { if (sball !== 'Mix' && !$('sbS').value && !$('sbB').value) $('sbS').value = $('f_spn').value; sball = 'Mix'; showSb(); setTimeout(() => $('sbS').focus(), 50); };
+  $('sbS').oninput = showSb; $('sbB').oninput = showSb;
+  $('f_spn').addEventListener('input', showSb);
 
   let tab = 'qty';   // 'qty' = Production tab, 'ctr' = Counters tab
-  function setTab(t) {
+  function setTab(t, keepMsg) {
     tab = t;
     $('tProd').classList.toggle('on', t === 'qty');
     $('tCtr').classList.toggle('on', t === 'ctr');
     document.querySelectorAll('.fld').forEach(d => d.classList.toggle('hide', !d.classList.contains(t)));
     $('shiftBox').classList.toggle('hide', t === 'ctr');
     $('sum').classList.toggle('hide', t === 'ctr');
-    $('msg').textContent = '';
+    if (!keepMsg) $('msg').textContent = '';
   }
   $('tProd').onclick = () => setTab('qty');
   $('tCtr').onclick = () => setTab('ctr');
@@ -231,7 +259,12 @@
       '<div><span>Complete</span><span>' + (live.totals.order ? (after.cages / live.totals.order * 100).toFixed(1) : 0) + '%</span></div>';
   }
 
-  function fillSaved() { F.forEach(f => { const s = live.entry[f[0]]; $('f_' + f[0]).value = (s === '' || s == null || (f[3] === 'ctr' && Number(s) === 0)) ? '' : s; }); ball = live.entry.ball || ''; $('mixN').value = ''; if (isMix(ball)) { $('mixN').value = Number(ball); ball = 'Mix'; }   /* Haroon 20 Dec: no carry-over from the last shift – supervisor must tick every shift */ showBall(); saveLabel(); }
+  function fillSaved() { fillSaved0();
+    const sb = live.entry.spnBall || '', sp = num(live.entry.spn);
+    $('sbS').value = ''; $('sbB').value = ''; sball = sb;
+    if (isMix(sb)) { sball = 'Mix'; $('sbS').value = Number(sb); $('sbB').value = sp !== null ? Math.max(0, sp - Number(sb)) : ''; }
+    showSb(); }
+  function fillSaved0() { F.forEach(f => { const s = live.entry[f[0]]; $('f_' + f[0]).value = (s === '' || s == null || (f[3] === 'ctr' && Number(s) === 0)) ? '' : s; }); ball = live.entry.ball || ''; $('mixN').value = ''; if (isMix(ball)) { $('mixN').value = Number(ball); ball = 'Mix'; }   /* Haroon 20 Dec: no carry-over from the last shift – supervisor must tick every shift */ showBall(); saveLabel(); }
   let req = 0;
   function load(keepMsg) {
     if (!keepMsg) $('msg').textContent = 'Loading…';
@@ -270,13 +303,21 @@
     let sendBall = ball;
     if (ball === 'Mix') {
       const m = num($('mixN').value);
-      if (m === null || m < 0) { $('ballBox').classList.add('need'); $('msg').textContent = '⚠ Enter how many cages used SMALL balls.'; setTab('qty'); return; }
-      if (!cagesNow || m >= cagesNow) { $('msg').textContent = '⚠ Small-ball cages must be less than the cages made (' + fmt(cagesNow || 0) + '). If all used small balls, tap Small balls.'; setTab('qty'); return; }
+      if (m === null || m < 0) { $('ballBox').classList.add('need'); $('msg').textContent = '⚠ Enter how many cages used SMALL balls.'; setTab('qty', 1); return; }
+      if (!cagesNow || m >= cagesNow) { $('msg').textContent = '⚠ Small-ball cages must be less than the cages made (' + fmt(cagesNow || 0) + '). If all used small balls, tap Small balls.'; setTab('qty', 1); return; }
       sendBall = m === 0 ? 'Big' : String(m);
     }
-    if (cagesNow && !ball) { $('ballBox').classList.add('need'); $('msg').textContent = '⚠ Tick Small balls or Big balls – which spider rings were used in these cages?'; setTab('qty'); return; }
+    if (cagesNow && !ball) { $('ballBox').classList.add('need'); $('msg').textContent = '⚠ Tick Small balls or Big balls – which spider rings were used in these cages?'; setTab('qty', 1); return; }
     const savedBall = (live && live.entry.ball) || '';
     if (sendBall && sendBall !== String(savedBall) && (cagesNow || Object.keys(vals).length)) { vals.ball = sendBall; lines.push('Spider rings used: ' + (savedBall ? ballName(savedBall) + ' → ' : '') + ballName(sendBall)); }
+    const spnNow = num($('f_spn').value);
+    if (spnNow && !sball) { $('sbBox').classList.add('need'); $('msg').textContent = '⚠ Tick Small balls, Big balls or Both for the spider rings made.'; setTab('qty', 1); return; }
+    let sendSb = sball;
+    if (sball === 'Mix') { const a = num($('sbS').value) || 0, b = num($('sbB').value) || 0;
+      if (!a || !b) { $('sbBox').classList.add('need'); $('msg').textContent = '⚠ Both: enter the small-ball AND the big-ball spider rings. If one of them is 0, tap Small balls or Big balls.'; setTab('qty', 1); return; }
+      sendSb = String(a); }
+    const savedSb = (live && live.entry.spnBall) || '';
+    if (spnNow && sendSb && sendSb !== String(savedSb)) { vals.spnBall = sendSb; lines.push('Spider rings made – balls: ' + (savedSb ? sbName(savedSb) + ' → ' : '') + sbName(sendSb === 'Mix' ? '' : sendSb)); }
     if (!Object.keys(vals).length) { $('msg').textContent = 'No changes to save.'; return; }
     if (vals.cages !== undefined) {           // target is about 120 cages a shift
       const c = Number(vals.cages);
@@ -298,6 +339,7 @@
   /* ---- History: what was saved per date; Edit opens that date/shift in the form (Save replaces the numbers) ---- */
   const bl = x => x === 'Big' ? 'Big' : (x === 'Small' ? 'Small' : (isMix(x) ? 'Mixed: ' + Number(x) + ' small' : '–'));
   const dash = x => (x === '' || x === null || x === undefined) ? '–' : fmt(x);
+  const sbTag = x => x === 'Small' ? ' ⚪' : x === 'Big' ? ' ⚫' : isMix(x) ? ' (⚪' + fmt(x) + ')' : '';
   function openHistory() {
     $('hist').classList.remove('hide'); $('hlist').textContent = 'Loading…';
     call({ api: 'history', days: 45 }, j => {
@@ -306,8 +348,8 @@
       if (!rows.length) { $('hlist').textContent = 'Nothing saved yet.'; return; }
       $('hlist').innerHTML = rows.map(r => '<div class="hd"><div class="dt">' + niceDate(r.date) + ' ' + r.date.slice(0, 4) + '</div>' +
         '<table><tr><th></th><th>Cages</th><th>Balls used</th><th>Spider normal</th><th>Spider inverted</th></tr>' +
-        (ROLE !== 'Night' ? '<tr><td>Day</td><td>' + dash(r.day.cages) + '</td><td>' + bl(r.ball && r.ball.day) + '</td><td>' + dash(r.day.spn) + '</td><td>' + dash(r.day.spi) + '</td></tr>' : '') +
-        (ROLE !== 'Day' ? '<tr><td>Night</td><td>' + dash(r.night.cages) + '</td><td>' + bl(r.ball && r.ball.night) + '</td><td>' + dash(r.night.spn) + '</td><td>' + dash(r.night.spi) + '</td></tr>' : '') + '</table>' +
+        (ROLE !== 'Night' ? '<tr><td>Day</td><td>' + dash(r.day.cages) + '</td><td>' + bl(r.ball && r.ball.day) + '</td><td>' + dash(r.day.spn) + sbTag(r.spnBall && r.spnBall.day) + '</td><td>' + dash(r.day.spi) + '</td></tr>' : '') +
+        (ROLE !== 'Day' ? '<tr><td>Night</td><td>' + dash(r.night.cages) + '</td><td>' + bl(r.ball && r.ball.night) + '</td><td>' + dash(r.night.spn) + sbTag(r.spnBall && r.spnBall.night) + '</td><td>' + dash(r.night.spi) + '</td></tr>' : '') + '</table>' +
         '<div class="ctr">Counters: arms ' + dash(r.ctr.arms) + (r.made.arms ? ' (made ' + fmt(r.made.arms) + ')' : '') +
         ' · small rings ' + dash(r.ctr.small) + ' · long wire ' + dash(r.ctr.wire) + (r.made.wire ? ' (made ' + fmt(r.made.wire) + ')' : '') + '</div>' +
         '<div class="eb">' + (ROLE !== 'Night' ? '<button type="button" data-d="' + r.date + '" data-s="Day">✎ Edit Day</button>' : '') +
